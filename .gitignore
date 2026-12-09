@@ -1,0 +1,4 @@
+# Added by ML AI Code: build output and caches
+node_modules/
+.venv/
+.browsers/

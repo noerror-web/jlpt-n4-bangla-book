@@ -1,0 +1,184 @@
+// Content QA: counts, duplicates, missing answers, furigana coverage, structural gaps.
+import fs from 'node:fs';
+import path from 'node:path';
+import { syllabus } from '../book/data/syllabus.js';
+
+const ROOT = path.resolve('.');
+const DATA = path.join(ROOT, 'book/data');
+const errors = [];
+const warn = [];
+const stats = {};
+
+const KANJI_RE = /[\u4E00-\u9FFF\u3005]/;
+const KANJI_RUN = /[\u4E00-\u9FFF\u3005]+/g;
+const READING_RE = /^[\u3040-\u309F\u30A0-\u30FFー・]+$/;
+
+function checkFurigana(text, where) {
+  if (!text) return;
+  // every kanji run must be followed by a bracketed kana reading
+  const cleaned = text.replace(/[\u4E00-\u9FFF\u3005]+\[([^\]]+)\]/g, (m, r) => {
+    if (!READING_RE.test(r)) errors.push(`${where}: reading “${r}” is not kana in “${m}”`);
+    return "";
+  });
+  if (KANJI_RE.test(cleaned)) {
+    const bad = cleaned.match(KANJI_RUN);
+    errors.push(`${where}: kanji without furigana: ${bad ? bad.join("・") : "?"} in “${text.slice(0, 60)}”`);
+  }
+}
+
+// Walk every string so a simplified-Chinese character cannot hide in Bangla prose.
+function walkStrings(v, where) {
+  if (typeof v === "string") {
+    const m = v.match(CN_LEAK);
+    if (m) errors.push(`${where}: simplified-Chinese “${m[0]}” in “${v.slice(0, 40)}”`);
+    const d = v.match(/[\u0900-\u0963\u0966-\u097F]/);
+    if (d) errors.push(`${where}: Devanagari “${d[0]}” in “${v.slice(0, 40)}”`);
+    // a Bengali numeral inside a Japanese-only string (no Bengali letters) is a typesetting slip
+    if (/[\u3040-\u30FA]/.test(v) && /[\u09E6-\u09EF]/.test(v) && !/[\u0985-\u09B9]/.test(v))
+      errors.push(`${where}: Bengali numeral inside Japanese text “${v.slice(0, 40)}”`);
+  } else if (Array.isArray(v)) {
+    v.forEach((x) => walkStrings(x, where));
+  } else if (v && typeof v === "object") {
+    for (const k of Object.keys(v)) walkStrings(v[k], where);
+  }
+}
+
+const files = fs.readdirSync(DATA).filter((f) => /^d\d+\.js$/.test(f)).sort();
+const days = [];
+for (const f of files) days.push((await import(path.join(DATA, f))).default);
+days.sort((a, b) => a.no - b.no);
+
+// Simplified-Chinese characters that never belong in Japanese or Bangla text
+const CN_LEAK = /[这那个们吗说汉语时们]/;
+
+const byNo = new Map(days.map((d) => [d.no, d]));
+const expectedDays = syllabus.map((s) => s.d);
+const missingDays = expectedDays.filter((n) => !byNo.has(n));
+if (missingDays.length) warn.push(`days not written yet: ${missingDays.join(", ")}`);
+
+const allKanji = [];
+const allWords = [];
+const allGram = [];
+let quizCount = 0;
+
+for (const d of days) {
+  const sy = syllabus.find((s) => s.d === d.no);
+  if (!sy) { errors.push(`day ${d.no}: not in syllabus`); continue; }
+  walkStrings(d, `day ${d.no}`);
+  if (!d.theme || !d.jp || !d.goal) errors.push(`day ${d.no}: missing theme/jp/goal`);
+
+  if (sy.review) {
+    if (!d.review) errors.push(`day ${d.no}: expected review day`);
+    continue;
+  }
+  if (d.special) continue;
+
+  // kanji
+  const ks = d.kanji || [];
+  if (ks.length < 4 || ks.length > 5) errors.push(`day ${d.no}: ${ks.length} kanji (need 4-5)`);
+  const expected = sy.kanji || [];
+  const got = ks.map((k) => k.k);
+  if (expected.join("") !== got.join(""))
+    errors.push(`day ${d.no}: kanji ${got.join("")} != syllabus ${expected.join("")}`);
+  for (const k of ks) {
+    if (!k.on || !k.kun || !k.bn) errors.push(`day ${d.no}: kanji ${k.k} missing reading/meaning`);
+    if (!k.words || k.words.length < 2) errors.push(`day ${d.no}: kanji ${k.k} needs 2 words`);
+    for (const [w, r, bn] of k.words || []) {
+      if (!w || !r || !bn) errors.push(`day ${d.no}: kanji ${k.k} word incomplete`);
+    }
+    allKanji.push(k.k);
+  }
+
+  // vocab
+  const vs = d.vocab || [];
+  if (vs.length < 15 || vs.length > 20) errors.push(`day ${d.no}: ${vs.length} vocab (need 15-20)`);
+  for (const [w, r, bn, pos] of vs) {
+    if (!w || !r || !bn || !pos) errors.push(`day ${d.no}: vocab row incomplete: ${w}`);
+    if (KANJI_RE.test(w) && !READING_RE.test(r)) errors.push(`day ${d.no}: vocab reading not kana: ${w} ${r}`);
+    allWords.push(w);
+  }
+
+  // grammar
+  const gs = d.grammar || [];
+  if (gs.length < 2 || gs.length > 3) errors.push(`day ${d.no}: ${gs.length} grammar (need 2-3)`);
+  for (const g of gs) {
+    if (!g.id || !g.p || !g.st || !g.bn) errors.push(`day ${d.no}: grammar ${g.id || "?"} missing fields`);
+    if (!g.ex || g.ex.length !== 3) errors.push(`day ${d.no}: grammar ${g.p} needs exactly 3 examples`);
+    if (!g.nu) warn.push(`day ${d.no}: grammar ${g.p} has no nuance line`);
+    if (!g.tr) warn.push(`day ${d.no}: grammar ${g.p} has no trap line`);
+    for (const [a, b] of g.ex || []) {
+      checkFurigana(a, `day ${d.no} grammar ${g.p}`);
+      if (!b || !/[\u0980-\u09FF]/.test(b)) errors.push(`day ${d.no}: grammar ${g.p} example lacks Bangla translation: ${a}`);
+    }
+    allGram.push({ id: g.id, p: g.p, day: d.no });
+  }
+
+  // trap box
+  if (!d.trap || !d.trap.rows || d.trap.rows.length < 2) errors.push(`day ${d.no}: trap box needs >= 2 rows`);
+  for (const [x, o, why] of d.trap?.rows || []) {
+    checkFurigana(x, `day ${d.no} trap wrong`);
+    checkFurigana(o, `day ${d.no} trap right`);
+    if (!why) errors.push(`day ${d.no}: trap row missing reason`);
+  }
+
+  // quiz
+  const qs = d.quiz || [];
+  if (qs.length < 5 || qs.length > 10) errors.push(`day ${d.no}: ${qs.length} quiz items (need 5-10)`);
+  qs.forEach((q, i) => {
+    if (!q.s || !q.o || q.o.length !== 4) errors.push(`day ${d.no} q${i + 1}: needs 4 options`);
+    if (typeof q.a !== "number" || q.a < 0 || q.a > 3) errors.push(`day ${d.no} q${i + 1}: bad answer index`);
+    if (!q.e || q.e.length < 8) errors.push(`day ${d.no} q${i + 1}: missing Bangla explanation`);
+    // quiz stems and options intentionally carry no ruby: the options are the answer
+    quizCount++;
+  });
+}
+
+// duplicates
+const dup = (arr) => arr.filter((x, i) => arr.indexOf(x) !== i);
+const dupK = [...new Set(dup(allKanji))];
+const dupW = [...new Set(dup(allWords))];
+const dupG = [...new Set(dup(allGram.map((g) => g.p)))];
+if (dupK.length) errors.push(`duplicate kanji across days: ${dupK.join(" ")}`);
+if (dupW.length) warn.push(`duplicate vocab words: ${dupW.slice(0, 20).join(", ")}`);
+if (dupG.length) errors.push(`duplicate grammar patterns: ${dupG.join(", ")}`);
+const dupId = [...new Set(dup(allGram.map((g) => g.id)))];
+if (dupId.length) errors.push(`duplicate grammar ids: ${dupId.join(", ")}`);
+
+// MCQ numbering: every printed question number must match the answer key row-for-row
+const htmlPath = path.join(ROOT, "book/out/book.html");
+if (fs.existsSync(htmlPath)) {
+  const h = fs.readFileSync(htmlPath, "utf8");
+  const bnToInt = (s) => Number([...s].map((c) => "০১২৩৪৫৬৭৮৯".indexOf(c)).join(""));
+  const starts = [...h.matchAll(/<section class="daystart" id="day-(\d+)"/g)].map((m) => ({ no: +m[1], i: m.index }));
+  const ansAt = h.indexOf('id="answers"');
+  const printed = new Map();
+  for (const s of starts) {
+    if (s.i > ansAt) break;
+    const next = starts.find((x) => x.i > s.i);
+    printed.set(s.no, [...h.slice(s.i, next ? next.i : ansAt).matchAll(/class="qno">([^<]+)</g)].map((m) => m[1]));
+  }
+  const keyed = [...h.slice(ansAt).matchAll(/<div class="ans-day"><h4>দিন ([০-৯]+)[^<]*<\/h4>/g)].map((m) => ({ no: bnToInt(m[1]), i: m.index }));
+  const ak = h.slice(ansAt);
+  let compared = 0;
+  keyed.forEach((b, k) => {
+    const seg = ak.slice(b.i, k + 1 < keyed.length ? keyed[k + 1].i : ak.length);
+    const rows = [...seg.matchAll(/class="q">([^<]+)</g)].map((m) => m[1]);
+    const page = printed.get(b.no) || [];
+    compared++;
+    if (rows.join(",") !== page.join(","))
+      errors.push(`day ${b.no}: answer-key numbers [${rows.join(",")}] != printed [${page.join(",")}]`);
+  });
+  for (const [no, qs] of printed) if (qs.length && !keyed.some((b) => b.no === no)) errors.push(`day ${no}: ${qs.length} printed questions with no answer-key block`);
+  stats.numbering_days = compared;
+}
+
+stats.kanji = allKanji.length;
+stats.vocab = allWords.length;
+stats.grammar = allGram.length;
+stats.quiz = quizCount;
+stats.days = days.length;
+
+console.log(JSON.stringify({ stats, errors: errors.length, warnings: warn.length }, null, 0));
+if (errors.length) console.log(errors.slice(0, 40).join("\n"));
+if (warn.length) console.log("WARN:\n" + warn.slice(0, 15).join("\n"));
+process.exit(errors.length ? 1 : 0);

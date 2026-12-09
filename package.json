@@ -1,0 +1,20 @@
+{
+  "name": "repo",
+  "version": "1.0.0",
+  "description": "Built with ML AI Code.",
+  "main": "index.js",
+  "scripts": {
+    "build": "node book/render.mjs",
+    "qa": "node qa/check_content.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "@fontsource/noto-sans-bengali": "^5.3.1",
+    "@fontsource/noto-sans-jp": "^5.3.2",
+    "@sparticuz/chromium": "^158.0.1",
+    "playwright": "^1.65.2"
+  }
+}

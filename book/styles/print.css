@@ -1,0 +1,498 @@
+/* ============================================================
+   50 Days to Master JLPT N4 (Bangla Edition)
+   Print stylesheet — B5 176×250mm, mirror margins, running heads
+   ============================================================ */
+@import url("fonts.css");
+
+/* ---------- page geometry ---------- */
+@page {
+  size: 176mm 250mm;
+  margin: 18mm 15mm 18mm 20mm;
+  @bottom-center {
+    content: counter(page);
+    font-family: "NSB Latin", "Noto Sans Bengali";
+    font-size: 8.5pt;
+    color: #6b7280;
+    vertical-align: top;
+    padding-top: 3mm;
+  }
+}
+@page:right {
+  margin: 18mm 20mm 18mm 15mm;
+  @top-right {
+    content: string(runhead);
+    font-family: "Noto Sans Bengali", "NSB Latin";
+    font-size: 7.4pt;
+    color: #7d8595;
+    vertical-align: bottom;
+    padding-bottom: 2.5mm;
+  }
+  @bottom-left {
+    content: string(partname);
+    font-family: "Noto Sans Bengali", "NSB Latin";
+    font-size: 7pt;
+    color: #9aa0ad;
+    vertical-align: top;
+    padding-top: 3mm;
+  }
+}
+@page:left {
+  margin: 18mm 15mm 18mm 20mm;
+  @top-left {
+    content: string(runhead);
+    font-family: "Noto Sans Bengali", "NSB Latin";
+    font-size: 7.4pt;
+    color: #7d8595;
+    vertical-align: bottom;
+    padding-bottom: 2.5mm;
+  }
+  @bottom-right {
+    content: string(partname);
+    font-family: "Noto Sans Bengali", "NSB Latin";
+    font-size: 7pt;
+    color: #9aa0ad;
+    vertical-align: top;
+    padding-top: 3mm;
+  }
+}
+@page cover { margin: 0; @bottom-center { content: none } @top-left { content: none } @top-right { content: none } @bottom-left { content: none } @bottom-right { content: none } }
+@page divider { margin: 0; @bottom-center { content: none } @top-left { content: none } @top-right { content: none } @bottom-left { content: none } @bottom-right { content: none } }
+@page nofolio { @bottom-center { content: none } @top-left { content: none } @top-right { content: none } @bottom-left { content: none } @bottom-right { content: none } }
+
+/* ---------- base type ---------- */
+html { font-size: 10pt; }
+body {
+  font-family: "Noto Sans Bengali", "NSB Latin", sans-serif;
+  color: #1b1b1f;
+  font-size: 10pt;
+  line-height: 1.42;
+  margin: 0;
+}
+p { margin: 0 0 1.3mm; text-align: justify; }
+strong, b { font-weight: 700; }
+em { font-style: normal; font-weight: 700; color: #22346b; }
+a { color: inherit; text-decoration: none; }
+.small { font-size: 8.6pt; line-height: 1.55; }
+.muted { color: #5b6270; }
+.center { text-align: center; }
+
+/* ---------- Japanese text & ruby ---------- */
+.jp {
+  font-family: "Noto Sans JP", "Noto Sans Bengali", sans-serif;
+  font-feature-settings: "palt" 1;
+  line-height: 1.79;
+}
+.jp-s { font-family: "Noto Sans JP", sans-serif; font-feature-settings: "palt" 1; }
+.rb {
+  display: inline-block;
+  text-align: center;
+  vertical-align: -0.03em;
+  line-height: 1.02;
+  margin: 0 0.012em;
+}
+.rb > .rt {
+  display: block;
+  font-size: 0.5em;
+  line-height: 1.02;
+  color: #8a6b3f;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.rb > .base { display: block; line-height: 1.02; }
+
+/* ---------- headings ---------- */
+h1, h2, h3, h4 { font-weight: 700; margin: 0; line-height: 1.35; }
+h1 { font-size: 19pt; }
+h2 { font-size: 13.5pt; }
+h3 { font-size: 11pt; }
+h4 { font-size: 10pt; }
+
+.sechead {
+  margin: 0 0 1.7mm;
+  padding-bottom: 1.15mm;
+  border-bottom: 0.9pt solid #22346b;
+  break-after: avoid;
+}
+.sechead .num {
+  display: inline-block;
+  min-width: 6mm;
+  height: 6mm;
+  line-height: 6mm;
+  text-align: center;
+  background: #22346b;
+  color: #fff;
+  border-radius: 1.3mm;
+  font-family: "Noto Sans Bengali", "NSB Latin";
+  font-size: 8.4pt;
+  font-weight: 700;
+  vertical-align: 0.4mm;
+}
+.sechead .ttl { font-size: 12.2pt; color: #22346b; margin-left: 2mm; }
+.sechead .sub { font-size: 7.8pt; color: #5b6270; float: right; font-weight: 500; padding-top: 2mm; }
+
+/* ---------- day opener ---------- */
+.daystart { break-before: page; }
+.dayopen {
+  border: 0.9pt solid #22346b;
+  border-left: 4mm solid #22346b;
+  border-radius: 1.4mm;
+  background: #eef1f8;
+  padding: 3.4mm 4.2mm 3.4mm 4.2mm;
+  margin-bottom: 3.8mm;
+  break-inside: avoid;
+}
+.dayopen table { width: 100%; border-collapse: collapse; }
+.dayopen td { vertical-align: top; border: 0; padding: 0; }
+.dayno {
+  font-family: "Noto Sans Bengali", sans-serif;
+  font-size: 30pt;
+  font-weight: 800;
+  line-height: 0.95;
+  color: #22346b;
+  width: 24mm;
+}
+.dayno small { display: block; font-size: 7pt; letter-spacing: 0.16em; color: #3a4f8f; font-weight: 600; margin-bottom: 1mm; font-family: "Noto Sans Bengali"; }
+.daytheme { font-size: 15pt; font-weight: 700; color: #16233f; line-height: 1.35; string-set: runhead attr(data-h); }
+.daytheme-jp { font-family: "Noto Sans JP", sans-serif; font-size: 9.4pt; color: #3a4f8f; margin-top: 0.8mm; letter-spacing: 0.04em; }
+.daygoal { margin-top: 2.2mm; font-size: 9.2pt; color: #26324d; }
+.daygoal b { color: #a83446; }
+
+.checklist { margin: 2.4mm 0 0; padding: 0; list-style: none; font-size: 9pt; }
+.checklist li { position: relative; padding-left: 5mm; margin-bottom: 0.7mm; color: #2c3550; }
+.checklist li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.7mm;
+  width: 2.5mm;
+  height: 2.5mm;
+  border: 0.7pt solid #3a4f8f;
+  border-radius: 0.4mm;
+}
+
+/* ---------- kanji box ---------- */
+.kanji-grid { width: 100%; border-collapse: separate; border-spacing: 2mm; margin: 0; table-layout: fixed; }
+.kanji-grid td {
+  width: 50%;
+  border: 0.7pt solid #d5dae6;
+  border-radius: 1.4mm;
+  padding: 1.8mm;
+  vertical-align: top;
+  background: #fff;
+}
+.kcell { display: flex; gap: 1.8mm; }
+.kcell svg { width: 15mm; height: 15mm; flex: none; }
+.kinfo { flex: 1; min-width: 0; }
+.khead { margin-bottom: 0.4mm; }
+.khead .ch { font-family: "Noto Sans JP", sans-serif; font-size: 18pt; font-weight: 500; line-height: 1.1; }
+.khead .st { font-size: 6.8pt; color: #5b6270; margin-left: 1.2mm; }
+.klvl { font-size: 6.2pt; padding: 0.25mm 1.1mm; border-radius: 0.7mm; background: #e7ebf4; color: #46527a; float: right; }
+.kread { font-size: 7.5pt; line-height: 1.35; color: #2b3450; }
+.kread .lab { font-weight: 700; color: #a83446; font-size: 6.8pt; letter-spacing: 0.04em; }
+.kmean { margin-top: 0.6mm; font-size: 8.4pt; color: #1e2a44; font-weight: 700; }
+.kwords { margin-top: 0.7mm; font-size: 7.4pt; color: #39415a; line-height: 1.35; }
+.kwords .w { font-family: "Noto Sans JP", sans-serif; font-size: 8.4pt; }
+.kwords .r { color: #a8823c; font-size: 7pt; }
+
+/* ---------- tables ---------- */
+table.vocab { width: 100%; border-collapse: collapse; font-size: 8.3pt; margin-bottom: 1mm; }
+table.vocab th {
+  background: #22346b;
+  color: #fff;
+  font-size: 7.8pt;
+  font-weight: 600;
+  text-align: left;
+  padding: 1.3mm 2mm;
+  letter-spacing: 0.02em;
+}
+table.vocab td { padding: 0.28mm 2mm; border-bottom: 0.5pt solid #e3e7f0; vertical-align: middle; line-height: 1.14; }
+table.vocab tr:nth-child(even) td { background: #f8f9fc; }
+table.vocab .word { font-family: "Noto Sans JP", sans-serif; font-size: 9pt; line-height: 1.1; }
+table.vocab .read { color: #8a6b3f; font-size: 8.2pt; }
+table.vocab .pos { font-size: 7pt; color: #6b7385; margin-left: 1.4mm; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+
+table.plain { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
+table.plain th { background: #eef1f8; color: #1e2a4a; font-weight: 700; font-size: 8.2pt; padding: 1.2mm 1.8mm; border: 0.5pt solid #ccd3e4; text-align: left; }
+table.plain td { padding: 1.1mm 1.8mm; border: 0.5pt solid #dde2ee; vertical-align: top; line-height: 1.5; }
+table.plain td.jp-s, table.plain th.jp-s { font-family: "Noto Sans JP", sans-serif; }
+
+/* ---------- grammar block ---------- */
+.gram {
+  border: 0.7pt solid #cfd6e8;
+  border-radius: 1.4mm;
+  margin-bottom: 2.2mm;
+  break-inside: auto;
+  background: #fff;
+}
+.gram-head {
+  break-after: avoid;
+  background: #f2f5fb;
+  border-bottom: 0.7pt solid #cfd6e8;
+  padding: 1.6mm 2.6mm;
+  border-radius: 1.4mm 1.4mm 0 0;
+}
+.gram-head .id { font-family: "NSB Latin"; font-size: 7pt; color: #6d7791; letter-spacing: 0.08em; float: right; padding-top: 1.6mm; }
+.gram-head .pt { font-family: "Noto Sans JP", sans-serif; font-size: 13pt; font-weight: 700; color: #22346b; }
+.gram-body { padding: 1.6mm 2.4mm 1.8mm; }
+.struct {
+  font-family: "Noto Sans JP", sans-serif;
+  font-size: 8.6pt;
+  background: #f6f7fa;
+  border-left: 2mm solid #a8823c;
+  padding: 1.1mm 2mm;
+  margin-bottom: 1.6mm;
+  border-radius: 0 0.8mm 0.8mm 0;
+}
+.struct .lab { font-family: "Noto Sans Bengali"; font-size: 7.2pt; color: #7a652f; font-weight: 700; margin-right: 1.4mm; }
+.gexp { font-size: 8.7pt; line-height: 1.38; margin-bottom: 0.9mm; }
+.gexp .nu { color: #46506b; }
+.exlist { margin: 0; padding: 0; list-style: none; }
+.exlist li { margin-bottom: 0.86mm; break-inside: avoid; }
+.exlist .jp { font-size: 9pt; line-height: 1.52; }
+.exlist .bn { font-size: 8.2pt; color: #4d566e; padding-left: 3mm; border-left: 0.5pt solid #dfe3ee; margin-top: 0.1mm; line-height: 1.42; }
+.gtrap { margin-top: 1.1mm; font-size: 8.1pt; line-height: 1.5; color: #7c2b38; background: #fdf2f2; border-radius: 0.8mm; padding: 1.3mm 1.8mm; }
+.gtrap b { color: #a83446; }
+
+/* ---------- trap callout ---------- */
+.trap {
+  border: 0.8pt solid #e3b9bd;
+  border-radius: 1.4mm;
+  background: #fbeeee;
+  margin: 0 0 3.6mm;
+  break-inside: avoid;
+}
+.trap-h {
+  background: #a83446;
+  color: #fff;
+  font-size: 9pt;
+  font-weight: 700;
+  padding: 1.5mm 2.6mm;
+  border-radius: 1.4mm 1.4mm 0 0;
+}
+.trap-h .en { font-family: "NSB Latin"; font-size: 7pt; opacity: 0.85; margin-left: 1.4mm; letter-spacing: 0.08em; }
+.trap-b { padding: 1.6mm 2.2mm; font-size: 8.4pt; }
+.trap-b p { margin-bottom: 1.2mm; }
+.trap-table { width: 100%; border-collapse: collapse; font-size: 8pt; margin: 0.8mm 0 1mm; }
+.trap-table th { text-align: left; font-size: 7pt; color: #7c4a52; padding: 0.6mm 1.4mm 0.6mm 0; border-bottom: 0.5pt solid #e3c3c6; font-weight: 700; }
+.trap-table td { padding: 0.7mm 1.4mm 0.7mm 0; border-bottom: 0.4pt solid #efd9db; vertical-align: top; line-height: 1.45; }
+.trap-table .x { color: #a83446; font-family: "Noto Sans JP", sans-serif; }
+.trap-table .o { color: #1d6b4f; font-family: "Noto Sans JP", sans-serif; font-weight: 500; }
+.trap-table .why { font-size: 8pt; color: #5a4750; }
+.cmp { border-top: 0.5pt dashed #d3a9ad; padding-top: 1.1mm; margin-top: 1mm; font-size: 8.2pt; }
+.cmp .pair { font-family: "Noto Sans JP", sans-serif; font-weight: 700; color: #7c2b38; }
+
+/* ---------- quiz ---------- */
+.quiz { margin-bottom: 3mm; }
+.passage .jp p { margin: 0 0 1.8mm; }
+.passage .jp p:last-child { margin-bottom: 0; }
+.qitem { break-inside: avoid; margin-bottom: 0.8mm; padding-bottom: 0.7mm; border-bottom: 0.5pt dotted #ccd3e2; }
+.qitem:last-child { border-bottom: 0; break-before: avoid; }
+.qhead { display: flex; gap: 1.8mm; align-items: baseline; }
+.qno {
+  font-family: "Noto Sans Bengali";
+  font-size: 7.6pt;
+  font-weight: 700;
+  color: #fff;
+  background: #22346b;
+  border-radius: 50%;
+  width: 4.8mm;
+  height: 4.8mm;
+  line-height: 4.8mm;
+  text-align: center;
+  flex: none;
+}
+.qstem { font-size: 9pt; flex: 1; }
+.qstem .jp { font-size: 9.4pt; line-height: 1.64; }
+.qopts { margin: 0.48mm 0 0 6.4mm; font-family: "Noto Sans JP", sans-serif; font-size: 8.5pt; line-height: 1.24; }
+.qopts > span { display: inline-block; width: 49%; vertical-align: top; }
+.qopts > span > .rb { width: auto; }
+.qopts .mk { color: #a83446; font-weight: 700; margin-right: 0.8mm; }
+.qinstr { font-size: 8.2pt; color: #5b6270; margin: 0 0 1.6mm; }
+
+/* ---------- tips / notes ---------- */
+.tip {
+  border-left: 2.6mm solid #a8823c;
+  background: #fbf7ee;
+  padding: 1.7mm 2.4mm;
+  font-size: 8.7pt;
+  line-height: 1.5;
+  border-radius: 0 1mm 1mm 0;
+  break-inside: avoid;
+  margin: 1.6mm 0 2.8mm;
+  break-before: avoid;
+}
+.tip .lab { font-weight: 700; color: #856a2e; margin-right: 1mm; }
+
+/* ---------- figures (HTML diagrams, no text inside vector art) ---------- */
+.fig { margin: 1.6mm 0 3mm; break-inside: avoid; }
+.fig table { border-collapse: collapse; width: 100%; }
+.figcap { font-size: 7.6pt; color: #5b6270; margin-top: 1mm; text-align: center; }
+.fignote { font-size: 7pt; color: #7d8595; margin-top: 1.2mm; text-align: center; }
+
+/* timeline: 〜ている / 〜てある / 〜ておく */
+.figtl { border: 0.6pt solid #e1e5ee; border-radius: 1.2mm; padding: 2.2mm 3mm 1.4mm; background: #fcfcfe; }
+.figtl td { vertical-align: middle; padding: 0.9mm 0; }
+.figtl .tl-name { width: 21mm; font-family: "Noto Sans JP"; font-size: 10pt; font-weight: 700; color: #22346b; }
+.figtl .tl-track { width: 62mm; white-space: nowrap; }
+.figtl .tl-note { font-size: 7.2pt; color: #5b6270; padding-left: 2.5mm; line-height: 1.35; }
+.tl-line, .tl-bar, .tl-dash { display: inline-block; vertical-align: middle; }
+.tl-line { height: 0; border-bottom: 0.7pt solid #9aa2b5; }
+.tl-bar { height: 2.6mm; border-radius: 1.3mm; }
+.tl-bar.now { background: #f2dade; border: 0.6pt solid #a83446; }
+.tl-bar.done { background: #dfe4f2; border: 0.6pt solid #22346b; }
+.tl-dot { display: inline-block; width: 2.1mm; height: 2.1mm; border-radius: 50%; vertical-align: middle; }
+.tl-dot.done { background: #22346b; }
+.tl-dot.prep { background: #a8823c; }
+.tl-dash { height: 0; border-top: 1pt dashed #a8823c; }
+.figtl-scale { font-size: 6.6pt; color: #9aa0ad; margin: 0.8mm 0 0 21mm; }
+.figtl-scale span:last-child { float: right; }
+
+/* giving / receiving */
+.fig .figgr { border-collapse: separate; border-spacing: 0 2.6mm; }
+.figgr td { vertical-align: middle; }
+.figgr .box { width: 30mm; border: 0.8pt solid #22346b; border-radius: 1.2mm; padding: 1.8mm 1mm; text-align: center; background: #eef1f8; }
+.figgr .box.taker { border-color: #a83446; background: #fbf2f3; }
+.figgr .box b { display: block; font-family: "Noto Sans JP"; font-size: 10.5pt; color: #22346b; font-weight: 700; }
+.figgr .box.taker b { color: #a83446; }
+.figgr .box span { display: block; font-size: 6.6pt; color: #5b6270; margin-top: 0.4mm; }
+.figgr .flow { text-align: center; padding: 0 2mm; }
+.figgr .arw { display: block; font-family: "DejaVu Sans"; font-size: 14pt; line-height: 1; color: #22346b; }
+.figgr .arw.rev { color: #a83446; }
+.figgr .arw.gold { color: #a8823c; }
+.figgr .flow-lab { display: block; font-size: 7.2pt; color: #22346b; margin: 0.6mm 0; }
+.figgr .flow-lab.rev, .figgr .flow-lab.gold { color: #a8823c; }
+.figgr .flow-lab.rev { color: #a83446; }
+
+/* casual / polite / respectful */
+.figpol { width: 100%; }
+.figpol th { background: #22346b; color: #fff; font-size: 7.4pt; font-weight: 600; text-align: left; padding: 1.5mm 2mm; }
+.figpol td { padding: 1.2mm 2mm; border-bottom: 0.5pt solid #e3e7f0; font-family: "Noto Sans JP"; font-size: 9pt; }
+.figpol tbody tr:nth-child(even) td { background: #f7f8fc; }
+.figpol td.hi { color: #a83446; }
+
+/* exam structure strip */
+.fig .figexam { border-collapse: separate; border-spacing: 2mm 0; }
+.figexam td.excard { width: 33%; border: 0.8pt solid #22346b; border-radius: 1.2mm; padding: 2mm 1mm; text-align: center; background: #eef1f8; }
+.figexam td.k2 { border-color: #a83446; background: #fbf2f3; }
+.figexam td.k3 { border-color: #a8823c; background: #fbf7ee; }
+.ex-t { font-size: 7.8pt; color: #16233f; }
+.ex-n { font-size: 15pt; font-weight: 700; color: #16233f; line-height: 1.2; }
+.ex-m { font-size: 6.8pt; color: #5b6270; }
+
+/* permission / obligation / request */
+.fig .figperm { border-collapse: separate; border-spacing: 2mm 0; }
+.figperm td.permcard { width: 33%; border: 0.9pt solid #2f7a4a; border-radius: 1.6mm; padding: 2.2mm 1.6mm; text-align: center; background: #eef7f0; vertical-align: top; }
+.figperm td.free { border-color: #a83446; background: #fbf2f3; }
+.figperm td.ask { border-color: #22346b; background: #eef1f8; }
+.perm-pat { font-family: "Noto Sans JP"; font-size: 9.4pt; font-weight: 700; color: #2f7a4a; }
+.permcard.free .perm-pat { color: #a83446; }
+.permcard.ask .perm-pat { color: #22346b; }
+.perm-lab { font-size: 7.4pt; color: #2f7a4a; margin: 0.6mm 0 1.6mm; }
+.permcard.free .perm-lab { color: #a83446; }
+.permcard.ask .perm-lab { color: #22346b; }
+.perm-body { font-size: 8pt; color: #384050; }
+.perm-ex { font-family: "Noto Sans JP"; font-size: 7.4pt; color: #384050; margin-top: 1.2mm; }
+.perm-tail { font-size: 7pt; color: #7d8595; margin-top: 0.8mm; }
+
+/* ---------- cover ---------- */
+.cover { page: cover; width: 176mm; height: 250mm; margin: -3mm 0 0 -3mm; position: relative; overflow: hidden; }
+.cover * { box-sizing: border-box; }
+.cover-bg { position: absolute; left: -3mm; top: -3mm; width: 182mm; height: 256mm; }
+
+/* ---------- front matter pages ---------- */
+.fm { page: nofolio; }
+
+/* ---------- part divider ---------- */
+.partdiv { page: divider; width: 176mm; height: 250mm; margin: -3mm 0 0 -3mm; background: #22346b; color: #fff; position: relative; break-before: page; }
+.partdiv .inner { position: absolute; left: 24mm; right: 20mm; top: 92mm; }
+.partdiv .kicker { font-family: "NSB Latin"; letter-spacing: 0.22em; font-size: 8pt; color: #b9c4e2; }
+.partdiv h2 { font-size: 25pt; color: #fff; margin-top: 3mm; line-height: 1.3; }
+.partdiv .jp { color: #cfd8ef; font-size: 10.5pt; margin-top: 3mm; }
+
+/* ---------- toc ---------- */
+.toc { font-size: 9pt; }
+.toc-row { padding: 0.9mm 0; border-bottom: 0.4pt dotted #d8dde9; }
+.toc-row .n { font-family: "Noto Sans Bengali"; font-size: 7.6pt; color: #a83446; display: inline-block; width: 7mm; font-weight: 700; }
+.toc-row .t { display: inline-block; width: 86mm; }
+.toc-row .j { font-family: "Noto Sans JP", sans-serif; font-size: 7.4pt; color: #8b7a54; display: inline-block; width: 38mm; }
+.toc-row .p { font-family: "Noto Sans Bengali"; width: 10mm; text-align: right; color: #3c4560; display: inline-block; }
+.ans-sub { font-family: "NSB Latin", "Noto Sans Bengali"; font-size: 7.6pt; letter-spacing: 0.04em; color: #a83446; margin: 1.6mm 0 0.6mm; text-transform: uppercase; }
+.idx { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 2.4mm; }
+.idx th { font-family: "NSB Latin", "Noto Sans Bengali"; font-size: 7pt; letter-spacing: 0.08em; color: #8b7a54; text-align: left; border-bottom: 0.8pt solid #22346b; padding: 1.2mm 1.5mm; }
+.idx td { font-family: "Noto Sans Bengali"; font-size: 7.9pt; line-height: 1.15; padding: 0.4mm 1.5mm; border-bottom: 0.3pt dotted #d8dde9; color: #26304a; }
+.idx tr { break-inside: avoid; }
+.idx .ip { width: 13mm; text-align: right; color: #a83446; font-size: 7.8pt; }
+.idx .ik { width: 16mm; font-family: "Noto Sans JP"; font-size: 10pt; color: #16233f; text-align: center; }
+.idx .it { width: auto; }
+.idx .id { width: 22mm; color: #6b7385; font-size: 7.6pt; text-align: right; }
+.vidx .vi-w { font-family: "Noto Sans JP"; font-size: 8.4pt; color: #16233f; }
+.vidx .vi-r { color: #6b7385; font-size: 7.2pt; }
+.toc-part { margin: 3.4mm 0 1.4mm; font-size: 7.8pt; letter-spacing: 0.12em; color: #22346b; font-weight: 700; border-bottom: 0.9pt solid #22346b; padding-bottom: 0.8mm; }
+
+/* ---------- answer key ---------- */
+.ans-day { margin-bottom: 2.8mm; break-inside: avoid; }
+.ans-day h4 { font-size: 9.2pt; color: #22346b; margin-bottom: 0.8mm; border-bottom: 0.4pt solid #d9dfec; padding-bottom: 0.6mm; }
+.ans-line { font-size: 8.4pt; margin-bottom: 0.7mm; line-height: 1.5; }
+.ans-line .q { font-family: "Noto Sans Bengali"; font-weight: 700; color: #a83446; display: inline-block; width: 5mm; }
+.ans-line .a { font-family: "NSB Latin"; font-weight: 700; display: inline-block; width: 11mm; }
+.ans-line .e { color: #3d4560; }
+
+/* ---------- reading passage ---------- */
+.passage {
+  border: 0.7pt solid #c9d1e3;
+  background: #fcfcfd;
+  border-radius: 1.4mm;
+  padding: 3.2mm 3.8mm;
+  margin-bottom: 2.85mm;
+  break-inside: avoid;
+}
+.passage .jp { font-size: 9.8pt; line-height: 1.79; text-align: justify; }
+.passage .ptitle { font-family: "Noto Sans JP", sans-serif; font-size: 10pt; font-weight: 700; color: #22346b; margin-bottom: 1.4mm; }
+.passage .src { font-size: 7.4pt; color: #5b6270; text-align: right; margin-top: 1.2mm; }
+
+/* ---------- mock exam ---------- */
+.mock-head { text-align: center; border: 1pt solid #22346b; padding: 4mm; margin-bottom: 4mm; }
+.mock-sec { break-inside: auto; }
+.exam-meta { font-size: 8.2pt; color: #5b6270; border-bottom: 0.5pt solid #d8dde9; padding-bottom: 1.2mm; margin-bottom: 2mm; }
+.exam-meta b { color: #22346b; }
+.exam-meta span { float: right; }
+.bubble { display: inline-block; width: 4.4mm; height: 4.4mm; border: 0.6pt solid #aab2c6; border-radius: 50%; margin-left: 1mm; vertical-align: -1mm; }
+
+/* ---------- misc layout ---------- */
+.pagebreak { break-before: page; }
+.planlist { display: flex; gap: 2.2mm; margin: 0 0 3.4mm; font-size: 8.4pt; }
+.planlist div { flex: 1; background: #f6f7fb; border-top: 1.4mm solid #22346b; padding: 1.4mm 1.8mm; color: #3b445c; }
+.planlist b { display: block; font-family: "Noto Sans Bengali"; color: #22346b; font-size: 8pt; margin-bottom: 0.3mm; }
+.daynav { margin-top: 3mm; padding-top: 1.4mm; border-top: 0.5pt solid #d8dde9; font-size: 7.8pt; color: #8a90a0; text-align: right; break-inside: avoid; break-before: avoid; }
+.kbox, .vbox, .gbox { margin-bottom: 1.4mm; }
+.vbox { break-inside: auto; }
+table.vocab thead { display: table-header-group; }
+.kvg { width: 17mm; height: 17mm; }
+
+.planline { margin-top: 2mm; font-size: 8.2pt; color: #3a4f8f; border-top: 0.5pt dashed #b9c3da; padding-top: 1.4mm; font-family: "Noto Sans Bengali", "NSB Latin"; }
+.recap-k td { padding: 1.05mm 2mm; }
+.recap-k td.kk { font-family: "Noto Sans JP"; font-size: 12pt; text-align: center; font-weight: 600; color: #16233f; }
+.recap-k td.kr { font-family: "Noto Sans JP"; font-size: 8pt; color: #8a6b3f; }
+.recap-k td.kb { font-size: 8.2pt; }
+
+/* ---------- screen preview (print layout is A5; scale to fit phones) ---------- */
+@media screen {
+  html { background: #e9ecf4; }
+  body { max-width: 176mm; margin: 0 auto; }
+}
+@media screen and (max-width: 720px) {
+  html { zoom: 0.55; }
+}
+
+/* ---------- quick-reference cheat sheet ---------- */
+h3.cheat-h { font-size: 11pt; color: #22346b; margin: 4.5mm 0 2mm; border-bottom: 0.6pt solid #cfd6e8; padding-bottom: 1mm; }
+table.conj { table-layout: fixed; font-size: 7.4pt; }
+table.conj th, table.conj td { padding: 0.9mm 0.7mm; text-align: center; font-family: "Noto Sans JP", sans-serif; }
+table.conj td.vh { font-weight: 700; color: #16233f; font-size: 7.8pt; }
+table.vpairs td.pn { width: 7mm; color: #a83446; text-align: right; font-size: 7.6pt; }
+table.vpairs td.bn { font-family: "Noto Sans Bengali", sans-serif; }
+table.vpairs td { font-family: "Noto Sans JP", sans-serif; font-size: 8.4pt; padding: 0.75mm 1.6mm; }
+table.vpairs tr { break-inside: avoid; }
+.flyer table td { vertical-align: top; }
