@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "build": "node book/render.mjs",
-    "qa": "node qa/check_content.mjs"
+    "qa": "node qa/check_content.mjs",
+    "test": "node --test qa/*.test.mjs"
   },
   "keywords": [],
   "author": "",

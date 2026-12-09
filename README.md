@@ -17,13 +17,20 @@ days, full furigana, and every non-listening exam format with a printable mock.
 | Transitive / intransitive verb pairs | 32 |
 | Grammar patterns, one card each | 135 |
 | Quiz questions (mini-quiz + review) | 268 |
-| Reading passages | 49 |
+| Reading passages (questions) | 15 (49) |
 | ★ sentence-ordering items | 20 |
 | Cloze items | 20 |
 | Listening scripts with generated MP3 | 15 |
 
-Every kanji inside a sentence carries furigana; readings live in the sources as
-`漢字[かんじ]` and are converted to ruby HTML at render time.
+Furigana is progressive. The 103 JLPT N5 kanji are assumed known from Day 1;
+after that each study day adds its four kanji to the learner's set
+(`knownKanji(d)` = N5 + days 1…d). A reading is printed only when the word
+still contains a kanji the reader has not met yet, so the book gradually stops
+annotating what has been taught. Kanji-box example words and the vocabulary
+tables always keep their readings, and a word quoted in a 「…」の読み question is
+never annotated — that would give the answer away. Readings live in the sources
+as `漢字[かんじ]`; `book/lib/html.mjs` converts them to ruby HTML at render time
+and fills in any bare kanji word from the book's own word list.
 
 ## Layout
 

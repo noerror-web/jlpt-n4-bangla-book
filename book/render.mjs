@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { syllabus } from './data/syllabus.js';
-import { esc, jp, rubyHtml, bnNum, quizBlock, vocabTable, sechead, kataToHira } from './lib/html.mjs';
+import { esc, jp, rubyHtml, bnNum, quizBlock, vocabTable, sechead, kataToHira, setKnown, stemHtml } from './lib/html.mjs';
+import { knownKanji } from './data/n4kanji.js';
 import { front } from './data/front.js';
 import { figures } from './lib/figures.mjs';
 import { enrichDays } from './lib/enrich.mjs';
@@ -234,7 +235,7 @@ function grammarBlock(g) {
   return `<div class="gram gcard" id="g-${g.id}">
   <div class="gram-head"><div class="id">${g.id} · JLPT N4</div><div class="pt">${esc(g.p)}</div></div>
   <div class="gram-body">
-    <div class="struct"><span class="lab">গঠন</span>${esc(g.st)}</div>
+    <div class="struct"><span class="lab">গঠন</span>${jp(g.st)}</div>
     <div class="gexp">${rubyHtml(g.bn)}</div>
     ${g.nu ? `<div class="gexp nu"><b style="color:#a83446">সূক্ষ্ম পার্থক্য:</b> ${rubyHtml(g.nu)}</div>` : ""}
     <ul class="exlist">${ex}</ul>
@@ -244,7 +245,7 @@ function grammarBlock(g) {
 
 function trapBox(t) {
   const rows = t.rows
-    .map(([x, o, why]) => `<tr><td class="x">${jp(x)}</td><td class="o">${jp(o)}</td><td class="why">${why}</td></tr>`)
+    .map(([x, o, why]) => `<tr><td class="x">${jp(x)}</td><td class="o">${jp(o)}</td><td class="why">${jp(why)}</td></tr>`)
     .join("");
   return `<div class="trap"><div class="trap-h">JLPT Trap Alert<span class="en">বাংলাভাষীদের সাধারণ ভুল</span></div>
   <div class="trap-b">
@@ -317,6 +318,7 @@ function pairsTable(pairs) {
 }
 
 function dayPage(day, anchorMap) {
+  setKnown(knownKanji(day.no));
   let sec = 4;
   const readSec = day.readings ? sec++ : 0;
   const clozeSec = day.cloze ? sec++ : 0;
@@ -370,6 +372,7 @@ const fillCounts = (s, st) =>  String(s)
     .replace(/\{m\}/g, bnNum(st.minutes));
 
 function reviewPage(day, all) {
+  setKnown(knownKanji(day.no));
   const st = reviewStats(day, all);
   const krows = st.kanji
     .map(([k, on, bn]) => `<tr><td class="kk">${k}</td><td class="kr">${on}</td><td class="kb">${bn}</td></tr>`)
@@ -420,7 +423,7 @@ function reviewPage(day, all) {
 function passageBlock(p, startNo = 1) {
   const qs = (p.qs || []).map((q, i) => {
     const opts = q.o.map((o, j) => `<span><span class="mk">${["①", "②", "③", "④"][j]}</span>${jp(o)}</span>`).join("");
-    return `<div class="qitem"><div class="qhead"><span class="qno">${bnNum(startNo + i)}</span><div class="qstem">${jp(q.s)}</div></div><div class="qopts">${opts}</div></div>`;
+    return `<div class="qitem"><div class="qhead"><span class="qno">${bnNum(startNo + i)}</span><div class="qstem">${stemHtml(q.s)}</div></div><div class="qopts">${opts}</div></div>`;
   }).join("");
   const body = String(p.jp).split(/\n{2,}/).map((para) => `<p>${jp(para.replace(/\n/g, "\u2003"))}</p>`).join("");
   return `<div class="passage"><div class="ptitle">${esc(p.title)}</div><div class="jp">${body}</div>${p.src ? `<div class="src">${p.src}</div>` : ""}</div>
@@ -429,6 +432,7 @@ function passageBlock(p, startNo = 1) {
 
 /* ---------------- special day (46-50) ---------------- */
 function specialPage(day) {
+  setKnown(knownKanji(day.no));
   let startNo = 1;
   const body = day.blocks
     .map((b) => {
@@ -531,6 +535,7 @@ function fmSection(blocks) {
 }
 
 function frontMatter(anchors) {
+  setKnown(knownKanji(50));
   return `${coverPage()}
 ${titlePage()}
 <section class="pagebreak fm" id="copyright">${fmSection(front.colophon)}</section>
@@ -542,9 +547,10 @@ ${tocPage(anchors)}`;
 
 function answerKey(days) {
   const line = (label, q) =>
-    `<div class="ans-line"><span class="q">${label}</span><span class="a">${["①", "②", "③", "④"][q.a]}</span><span class="e">${q.e}</span></div>`;
+    `<div class="ans-line"><span class="q">${label}</span><span class="a">${["①", "②", "③", "④"][q.a]}</span><span class="e">${jp(q.e)}</span></div>`;
   const parts = days
     .map((d) => {
+      setKnown(knownKanji(d.no));
       const chunks = [];
       let n = 0;
       if (d.special && d.blocks?.length) {
@@ -603,6 +609,7 @@ function answerKey(days) {
 }
 
 function indexPages(days, anchors) {
+  setKnown(knownKanji(50));
   const grams = days.flatMap((d) => (d.grammar || []).map((g) => ({ id: g.id, p: g.p, d: d.no })));
   const sorted = grams
     .map((g) => ({ ...g, key: kataToHira(g.p.replace(/[〜~]/g, "")) }))
@@ -652,6 +659,7 @@ ${indexPages(days, anchors)}
 
 /* Quick-reference appendix: verb conjugation master chart + transitive/intransitive pairs. */
 function cheatSheet() {
+  setKnown(knownKanji(50));
   const forms = ["辞書形", "ます形", "て形", "た形", "ない形", "可能形", "意向形", "ば形", "受身", "使役", "命令・禁止"];
   const conj = [
     ["書く (১)", "書きます", "書いて", "書いた", "書かない", "書ける", "書こう", "書けば", "書かれる", "書かせる", "書け / 書くな"],
@@ -715,6 +723,7 @@ function cheatSheet() {
 }
 
 function scriptsPage(days) {
+  setKnown(knownKanji(50));
   const mock = days.find((d) => d.no === 50);
   if (!mock || !mock.scripts) return `<section class="daystart" id="scripts"><h1>স্ক্রিপ্ট</h1></section>`;
   return `<section class="daystart" id="scripts">

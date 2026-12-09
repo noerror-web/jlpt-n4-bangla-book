@@ -1,5 +1,5 @@
 {
- "pages": 338,
+ "pages": 345,
  "anchor_count": 198,
  "anchors": {
   "copyright": 3,
@@ -194,12 +194,12 @@
   "pack": 269,
   "day-50": 274,
   "answers": 280,
-  "cheat": 302,
-  "scripts": 304,
-  "gindex": 307,
-  "kindex": 311,
-  "vindex": 316,
-  "last": 338
+  "cheat": 305,
+  "scripts": 307,
+  "gindex": 310,
+  "kindex": 314,
+  "vindex": 319,
+  "last": 345
  },
  "overflow": [],
  "overflow_count": 0,
@@ -210,7 +210,7 @@
    176,
    250
   ],
-  "bleed_mm": 3.0,
+  "bleed_mm": 3,
   "boxes_set": true,
   "glyph_maps_dropped": 5
  }

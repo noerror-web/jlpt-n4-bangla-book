@@ -283,3 +283,17 @@ Object.assign(KANJI_BY_DAY, {
 
 export const N4_KANJI = Object.values(KANJI_BY_DAY).flat().map((e) => e[0]);
 export const N4_KANJI_COUNT = N4_KANJI.length;
+
+// The 103 kanji of JLPT N5: known before Day 1, so they never carry furigana.
+export const N5_KANJI = [
+  ..."一二三四五六七八九十百千万円上下中半大小多少早長高安新古白黒赤青明暗山川花天気雨空水火木金土日月年時分",
+  ..."今毎何午前後間東西南北外右左人男女子父母友先生学校本語国名車電駅道店食飲見聞話読書行来帰出入立座買待休言",
+];
+
+/** Kanji a learner has met by the end of study day d: all N5 plus days 1..d. */
+export function knownKanji(d = 50) {
+  const s = new Set(N5_KANJI);
+  const upto = Math.max(0, Math.min(Number(d) || 0, 45));
+  for (let i = 1; i <= upto; i++) for (const e of KANJI_BY_DAY[i] || []) s.add(e[0]);
+  return s;
+}

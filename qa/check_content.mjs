@@ -270,6 +270,28 @@ if (fs.existsSync(htmlPath)) {
   stats.audio = want.length;
 }
 
+// Rendered output must not show raw furigana markup such as 何時[なんじ].
+{
+  const p = path.join("book/out/book.html");
+  if (!fs.existsSync(p)) warn.push("book/out/book.html not built; unparsed-furigana gate skipped");
+  else {
+    const html = fs.readFileSync(p, "utf8");
+    const left = html.match(/[0-9０-９,，\u4e00-\u9fff々]+\[[ぁ-ゖァ-ヶー]+\]/g) || [];
+    for (const m of [...new Set(left)]) errors.push(`html: unparsed furigana markup “${m}” in book/out/book.html`);
+    stats.bracket_leaks = left.length;
+
+    // Progressive furigana must not leak the answer of a reading question.
+    const quoted = [...html.matchAll(/「([^」]{0,20})」の(?:正しい)?読み方/g)].filter((m) => m[1].includes('class="rb"')).map((m) => m[0]);
+    for (const m of [...new Set(quoted)]) errors.push(`html: reading question shows furigana on its target word: ${m}`);
+    stats.reading_leaks = quoted.length;
+
+    // Furigana must still be printed somewhere: a build with every kanji known
+    // would mean the progressive set is wrong.
+    stats.ruby_groups = (html.match(/class="rb"/g) || []).length;
+    if (stats.ruby_groups === 0) errors.push("html: no furigana rendered at all");
+  }
+}
+
 stats.kanji = allKanji.length;
 stats.vocab = allWords.length;
 stats.grammar = allGram.length;
