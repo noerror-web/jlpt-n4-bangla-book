@@ -24,6 +24,34 @@ const kanjiCards = (no) =>
 
 export const PAIR_TABLE = PAIRS;
 
+const bnDigits = (n) => String(n).replace(/\d/g, (c) => '০১২৩৪৫৬৭৮৯'[+c]);
+
+// The day modules were written against the v1 kanji/vocab allocation, so their
+// checklist bullets hold stale characters and word counts. Rewrite the two
+// generated bullets (kanji list, vocab count) from the merged data on every run.
+export function syncChecklist(day) {
+  const c = day.checklist;
+  if (!Array.isArray(c)) return c;
+  const ks = (day.kanji || []).map((k) => k.k);
+  const nv = (day.vocab || []).length;
+  const out = c.slice();
+
+  if (ks.length && typeof out[0] === 'string' && /কাঞ্জি/.test(out[0]) && !/\{k\}/.test(out[0])) {
+    const list = ks.join('・');
+    const num = bnDigits(ks.length);
+    const m = out[0].match(/^(.*?)(:\s*|\s*[（(])([\u4E00-\u9FFF・]+)\s*[）)]?\s*$/);
+    if (m) {
+      const paren = !m[2].includes(':');
+      const head = m[1].replace(/[০-৯]+/, num);
+      out[0] = `${head}${paren ? ' (' : ': '}${list}${paren ? ')' : ''}`;
+    }
+  }
+  if (nv && typeof out[1] === 'string' && /শব্দ/.test(out[1]) && /^[০-৯]+/.test(out[1])) {
+    out[1] = out[1].replace(/^[০-৯]+/, bnDigits(nv));
+  }
+  return out;
+}
+
 export function enrichDay(d) {
   const no = d.no;
   const out = { ...d };
@@ -38,6 +66,7 @@ export function enrichDay(d) {
   if (no === 50) {
     out.mock = { ...(d.mock || {}), scripts: LISTENING_SCRIPTS };
   }
+  if (!d.special) out.checklist = syncChecklist(out);
   return out;
 }
 

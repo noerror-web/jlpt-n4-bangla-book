@@ -224,8 +224,11 @@ table.plain td.jp-s, table.plain th.jp-s { font-family: "Noto Sans JP", sans-ser
   border: 0.7pt solid #cfd6e8;
   border-radius: 1.4mm;
   margin-bottom: 2.2mm;
-  break-inside: auto;
   background: #fff;
+}
+/* Grammar cards must never split across a page break. */
+.gcard {
+  break-inside: avoid;
 }
 .gram-head {
   break-after: avoid;
@@ -454,6 +457,16 @@ table.plain td.jp-s, table.plain th.jp-s { font-family: "Noto Sans JP", sans-ser
 .passage .jp { font-size: 9.8pt; line-height: 1.79; text-align: justify; }
 .passage .ptitle { font-family: "Noto Sans JP", sans-serif; font-size: 10pt; font-weight: 700; color: #22346b; margin-bottom: 1.4mm; }
 .passage .src { font-size: 7.4pt; color: #5b6270; text-align: right; margin-top: 1.2mm; }
+/* audio link under a listening script */
+.audio {
+  font-family: "NSB Latin", sans-serif;
+  font-size: 7.2pt;
+  color: #3f4a63;
+  margin-top: 1mm;
+  letter-spacing: 0.01em;
+}
+.audio a { color: #22346b; text-decoration: none; }
+.trap-b .audio { margin-top: 1.4mm; padding-top: 1.2mm; border-top: 0.5pt dotted #c3ccdf; }
 
 /* ---------- exam-format expansion blocks ---------- */
 .pbox { margin: 2.4mm 0 3mm; }

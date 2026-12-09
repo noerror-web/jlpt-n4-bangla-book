@@ -231,7 +231,7 @@ function grammarBlock(g) {
   const ex = g.ex
     .map(([a, b]) => `<li><div class="jp">${jp(a)}</div><div class="bn">${b}</div></li>`)
     .join("");
-  return `<div class="gram" id="g-${g.id}">
+  return `<div class="gram gcard" id="g-${g.id}">
   <div class="gram-head"><div class="id">${g.id} · JLPT N4</div><div class="pt">${esc(g.p)}</div></div>
   <div class="gram-body">
     <div class="struct"><span class="lab">গঠন</span>${esc(g.st)}</div>
@@ -495,8 +495,13 @@ function renderBlock(b) {
       return `<p ${b.cls ? `class="${b.cls}"` : ""}>${b.html ? b.text : jp(b.text)}</p>`;
     case "tip":
       return `<div class="tip"><span class="lab">${b.lab || "কৌশল"}:</span>${b.html ? b.text : jp(b.text)}</div>`;
-    case "trap":
-      return `<div class="trap"><div class="trap-h">${b.title || "JTrap"}</div><div class="trap-b">${b.html ? rubyHtml(b.html) : ""}</div></div>`;
+    case "trap": {
+      const fw = "０１２３４５６７８９";
+      const num = (b.title || "").match(/スクリプト([０-９])/)?.[1];
+      const n = num ? (fw.indexOf(num) >= 0 ? fw.indexOf(num) : num) : null;
+      const audio = n ? `<div class="audio">♪ <a href="../../audio/day48-script${n}.mp3">audio/day48-script${n}.mp3</a></div>` : "";
+      return `<div class="trap"><div class="trap-h">${b.title || "JTrap"}</div><div class="trap-b">${b.html ? rubyHtml(b.html) : ""}${audio}</div></div>`;
+    }
     case "table": {
       const head = b.head ? `<thead><tr>${b.head.map((h) => `<th>${h}</th>`).join("")}</tr></thead>` : "";
       const rows = b.rows.map((r) => `<tr>${r.map((c) => `<td>${jp(c)}</td>`).join("")}</tr>`).join("");
@@ -715,11 +720,14 @@ function scriptsPage(days) {
   return `<section class="daystart" id="scripts">
   <div class="dayopen" style="background:#f4f6fb"><table><tr><td class="dayno" style="font-size:19pt;width:20mm">শ্রবণ</td><td><div class="daytheme" data-h="পরিশিষ্ট · শ্রবণ স্ক্রিপ্ট">শ্রবণ পরীক্ষার স্ক্রিপ্ট</div><div class="daytheme-jp">聴解スクリプト</div></td></tr></table></div>
   <p class="small muted">এই অংশটি পরীক্ষার সময় পড়বেন না। অনুশীলনের সময় কেউ জোরে পড়ে শোনালে, অথবা ফোনের টেক্সট-টু-স্পিচ দিয়ে শুনে প্রশ্নগুলোর উত্তর দিন।</p>
-  ${mock.scripts.map((s) => `<div class="passage"><div class="ptitle">${s.title}</div><div class="jp">${
+  ${mock.scripts.map((s, i) => {
+    const file = `day50-script${String(i + 1).padStart(2, "0")}.mp3`;
+    return `<div class="passage"><div class="ptitle">${s.title}</div><div class="jp">${
     s.lines
       ? s.lines.map(([sp, t]) => `<div class="scr-line"><span class="scr-sp">${esc(sp)}</span>${jp(t)}</div>`).join("")
       : String(s.jp).split(/\n+/).map((l) => jp(l)).join("<br>")
-  }</div><div class="src">${s.note || ""}</div></div>`).join("")}
+  }</div><div class="src">${s.note || ""}</div><div class="audio">♪ <a href="../../audio/${file}">audio/${file}</a></div></div>`;
+  }).join("")}
   </section>`;
 }
 

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { syllabus } from '../book/data/syllabus.js';
 import { enrichDays } from '../book/lib/enrich.mjs';
+import { VOCAB_EXTRA } from '../book/data/expand-vocab.js';
 
 const ROOT = path.resolve('.');
 const DATA = path.join(ROOT, 'book/data');
@@ -101,11 +102,44 @@ function checkExpansion(d) {
   }
 }
 
+// Every expansion block must target a day that actually has a vocab array; keys
+// pointing at review/special days are silently dropped by the merge.
+{
+  const withVocab = new Set(days.filter((d) => Array.isArray(d.vocab)).map((d) => String(d.no)));
+  const dead = Object.keys(VOCAB_EXTRA).filter((k) => !withVocab.has(k));
+  if (dead.length) errors.push(`expand-vocab: blocks for days without vocab are never merged: ${dead.join(", ")}`);
+}
+
 for (const d of days) {
   const sy = syllabus.find((s) => s.d === d.no);
   if (!sy) { errors.push(`day ${d.no}: not in syllabus`); continue; }
   walkStrings(d, `day ${d.no}`);
   if (!d.theme || !d.jp || !d.goal) errors.push(`day ${d.no}: missing theme/jp/goal`);
+
+  // checklist: plain strings only (a nested array means a vocab row was misplaced)
+  if (!Array.isArray(d.checklist) || !d.checklist.length) errors.push(`day ${d.no}: missing checklist`);
+  (d.checklist || []).forEach((c, i) => {
+    if (typeof c !== "string") {
+      errors.push(`day ${d.no}: checklist[${i}] is not a string: ${JSON.stringify(c)}`);
+      return;
+    }
+    if (!/[\u0980-\u09FF]/.test(c) && !/[\u3040-\u30FF\u4E00-\u9FFF]/.test(c))
+      errors.push(`day ${d.no}: checklist[${i}] has no readable text: ${c}`);
+    if (!sy.review && /^\s*[\{\[]/.test(c)) errors.push(`day ${d.no}: checklist[${i}] still has a template: ${c}`);
+  });
+  // the generated kanji/vocab bullets must match the merged allocation
+  const bn = (s) => Number(String(s).replace(/[০-৯]/g, (x) => "০১২৩৪৫৬৭৮৯".indexOf(x)));
+  const ck = d.checklist || [];
+  if (!d.special && d.kanji?.length && typeof ck[0] === "string" && /কাঞ্জি/.test(ck[0]) && !/[{]/.test(ck[0])) {
+    const listed = (ck[0].match(/[\u4E00-\u9FFF\u3005]/g) || []).join("");
+    const real = d.kanji.map((k) => k.k).join("");
+    if (listed !== real) errors.push(`day ${d.no}: checklist kanji ${listed} != merged ${real}`);
+  }
+  if (!d.special && d.vocab?.length && typeof ck[1] === "string" && /শব্দ/.test(ck[1])) {
+    const n = ck[1].match(/^[০-৯]+/);
+    if (!n || bn(n[0]) !== d.vocab.length)
+      errors.push(`day ${d.no}: checklist vocab count ${n ? bn(n[0]) : "?"} != merged ${d.vocab.length}`);
+  }
 
   if (sy.review) {
     if (!d.review) errors.push(`day ${d.no}: expected review day`);
@@ -217,6 +251,23 @@ if (fs.existsSync(htmlPath)) {
   });
   for (const [no, qs] of printed) if (qs.length && !keyed.some((b) => b.no === no)) errors.push(`day ${no}: ${qs.length} printed questions with no answer-key block`);
   stats.numbering_days = compared;
+}
+
+// Listening audio must exist for every Day 48/50 script and be a real MP3 stream.
+{
+  const mock = days.find((d) => d.no === 50)?.mock;
+  const want = [
+    ...Array.from({ length: 5 }, (_, i) => `day48-script${i + 1}.mp3`),
+    ...Array.from({ length: mock?.scripts?.length || 0 }, (_, i) => `day50-script${String(i + 1).padStart(2, "0")}.mp3`),
+  ];
+  for (const f of want) {
+    const p = path.join("audio", f);
+    if (!fs.existsSync(p)) { errors.push(`audio: missing ${p} (run tools/generate_audio.py)`); continue; }
+    const b = fs.readFileSync(p);
+    if (b.length < 10_000 || b[0] !== 0xff || (b[1] & 0xe0) !== 0xe0)
+      errors.push(`audio: ${p} is not a usable MP3 (${b.length} bytes)`);
+  }
+  stats.audio = want.length;
 }
 
 stats.kanji = allKanji.length;
