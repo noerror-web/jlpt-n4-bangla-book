@@ -6,6 +6,7 @@ import { syllabus } from './data/syllabus.js';
 import { esc, jp, rubyHtml, bnNum, quizBlock, vocabTable, sechead, kataToHira } from './lib/html.mjs';
 import { front } from './data/front.js';
 import { figures } from './lib/figures.mjs';
+import { enrichDays } from './lib/enrich.mjs';
 
 const ROOT = path.resolve('.');
 const OUT = path.join(ROOT, 'book/out');
@@ -48,24 +49,28 @@ function bookStats(days) {
 }
 
 function loadDays() {
-  const days = DATA_MODULES.slice()
-    .sort((a, b) => a.no - b.no)
-    .map((d) => ({
-      ...d,
-      quiz: (d.quiz || []).map((q, i) => rot(q, d.no, i)),
-      passage: d.passage
-        ? { ...d.passage, qs: (d.passage.qs || []).map((q, i) => rot(q, d.no + 1, i)) }
-        : d.passage,
-      mock: d.mock
-        ? {
-            ...d.mock,
-            sections: (d.mock.sections || []).map((s, si) => ({
-              ...s,
-              items: (s.items || []).map((q, i) => rot(q, d.no + si * 3 + 2, i)),
-            })),
-          }
-        : d.mock,
-    }));
+  const days = enrichDays(DATA_MODULES.slice().sort((a, b) => a.no - b.no)).map((d) => ({
+    ...d,
+    quiz: (d.quiz || []).map((q, i) => rot(q, d.no, i)),
+    order: (d.order || []).map((q, i) => rot(q, d.no + 5, i)),
+    readings: (d.readings || []).map((p, k) => ({
+      ...p,
+      qs: (p.qs || []).map((q, i) => rot(q, d.no + k + 1, i)),
+    })),
+    cloze: (d.cloze || []).map((p, k) => ({
+      ...p,
+      qs: (p.qs || []).map((q, i) => rot(q, d.no + k + 7, i)),
+    })),
+    mock: d.mock
+      ? {
+          ...d.mock,
+          sections: (d.mock.sections || []).map((s, si) => ({
+            ...s,
+            items: (s.items || []).map((q, i) => rot(q, d.no + si * 3 + 2, i)),
+          })),
+        }
+      : d.mock,
+  }));
   let n = 0;
   for (const d of days) for (const g of d.grammar || []) g.id = `G${String(++n).padStart(3, "0")}`;
   return days;
@@ -75,6 +80,12 @@ const kanjiSvg = (ch) => {
   const f = path.join(ROOT, 'book/assets/kanji', `${ch}.svg`);
   return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').replace('<svg ', '<svg class="kvg" ') : '';
 };
+
+// Inline clock icon: never rely on an emoji font (⏱ prints as a filled circle).
+const clockIcon = () =>
+  `<svg class="clock" viewBox="0 0 16 16" width="9" height="9" aria-hidden="true">` +
+  `<circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.5"/>` +
+  `<path d="M8 4.6V8l2.6 1.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 
 /* ---------------- components ---------------- */
 function coverPage() {
@@ -117,7 +128,7 @@ function coverPage() {
     <div class="cv-author">লেখক<br><span>MD Mominur Islam</span></div>
   </div>
   <style>
-    .cv-inner{position:absolute;left:18mm;right:16mm;top:0;height:250mm;color:#fff;font-family:"Noto Sans Bengali","NSB Latin";}
+    .cv-inner{position:absolute;left:18mm;right:19mm;top:0;height:250mm;color:#fff;font-family:"Noto Sans Bengali","NSB Latin";}
     .cv-kicker{position:absolute;top:24mm;font-family:"NSB Latin";font-size:7.4pt;letter-spacing:.26em;color:#b9c4e2}
     .cv-jp{position:absolute;top:36mm;font-family:"Noto Sans JP";font-size:12pt;color:#c9a45c;letter-spacing:.14em}
     .cv-title{position:absolute;top:50mm;width:142mm;font-size:34pt;font-weight:800;line-height:1.32;letter-spacing:-.015em}
@@ -243,13 +254,73 @@ function trapBox(t) {
   </div></div>`;
 }
 
-function quizSection(day, startNo = 1) {
-  return `<div class="quiz">${sechead(5, "দিনের মিনি-কুইজ", `${bnNum(day.quiz.length)}টি প্রশ্ন · সময় ৮ মিনিট`)}
+function quizSection(day, startNo = 1, secNo = 5) {
+  return `<div class="quiz">${sechead(secNo, "দিনের মিনি-কুইজ", `${bnNum(day.quiz.length)}টি প্রশ্ন · সময় ৮ মিনিট`)}
   <div class="qinstr">নিচের প্রতিটি প্রশ্নে সবচেয়ে উপযুক্ত উত্তরটি বেছে নিন। উত্তর ও ব্যাখ্যা বইয়ের শেষে “উত্তরপত্র” অংশে।</div>
   ${quizBlock(day.quiz, startNo)}</div>`;
 }
 
+/* ---- expansion blocks: reading, cloze, ★ ordering, pairs ---- */
+const readingCount = (day) => (day.readings || []).reduce((n, p) => n + (p.qs || []).length, 0);
+const clozeCount = (day) => (day.cloze || []).reduce((n, p) => n + (p.qs || []).length, 0);
+const orderCount = (day) => (day.order || []).length;
+
+function readingBoxes(day, startNo = 1, secNo = 4) {
+  let n = startNo;
+  return (day.readings || [])
+    .map((p, k) => {
+      const html = `<div class="pbox pbox-read">${sechead(
+        secNo,
+        "পাঠ-বোঝা (読解)",
+        `${k === 0 ? "প্যাসেজ" : "অতিরিক্ত প্যাসেজ"} · ${bnNum((p.qs || []).length)}টি প্রশ্ন`
+      )}${passageBlock(p, n)}</div>`;
+      n += (p.qs || []).length;
+      return html;
+    })
+    .join("");
+}
+
+function clozeBoxes(day, startNo = 1, secNo = 5) {
+  let n = startNo;
+  return (day.cloze || [])
+    .map((p) => {
+      const html = `<div class="pbox pbox-cloze">${sechead(
+        secNo,
+        "文章の文法 (cloze)",
+        `${bnNum((p.qs || []).length)}টি শূন্যস্থান`
+      )}${passageBlock(p, n)}</div>`;
+      n += (p.qs || []).length;
+      return html;
+    })
+    .join("");
+}
+
+function orderBox(day, startNo = 1, secNo = 6, label = "বাক্য সাজানো (★ · 文の組み立て)") {
+  return `<div class="pbox">${sechead(secNo, label, `${bnNum(day.order.length)}টি প্রশ্ন`)}
+    <div class="quiz orderbox">
+    <div class="qinstr">চারটি অংশ সঠিক ক্রমে সাজালে বাক্যটি সম্পূর্ণ হয়। ★ চিহ্নিত ঘরে যে অংশটি বসবে, সেটিই উত্তর।</div>
+    ${quizBlock(day.order, startNo)}</div></div>`;
+}
+
+function pairsTable(pairs) {
+  const rows = pairs
+    .map(
+      ([i, ir, ib, t, tr, tb]) =>
+        `<tr><td class="pk">${esc(i)}</td><td class="pr">${esc(ir)}</td><td>${esc(ib)}</td><td class="pk">${esc(t)}</td><td class="pr">${esc(tr)}</td><td>${esc(tb)}</td></tr>`
+    )
+    .join("");
+  return `<div class="pbox pairbox">
+    <div class="exam-meta"><b>自動詞・他動詞 জোড়া (${bnNum(pairs.length)} জোড়া)</b><span> transitive / intransitive</span></div>
+    <div class="qinstr">বাঁ দিকের 自動詞 নিজে থেকেই ঘটা কাজ, ডান দিকের 他動詞 কেউ করে। পরীক্ষায় ている/てある ও が/を ফাঁদে এ জোড়া আলাদা করা হয়।</div>
+    <table class="plain pairs"><thead><tr><th>自動詞</th><th>পাঠ</th><th>অর্থ</th><th>他動詞</th><th>পাঠ</th><th>অর্থ</th></tr></thead><tbody>${rows}</tbody></table>
+  </div>`;
+}
+
 function dayPage(day, anchorMap) {
+  let sec = 4;
+  const readSec = day.readings ? sec++ : 0;
+  const clozeSec = day.cloze ? sec++ : 0;
+  const orderSec = day.order ? sec++ : 0;
   return `
 <section class="daystart" id="day-${day.no}">
   <div class="dayopen">
@@ -260,15 +331,18 @@ function dayPage(day, anchorMap) {
       <div class="daygoal"><b>আজকের লক্ষ্য:</b> ${day.goal}</div></td>
     </tr></table>
     <ul class="checklist">${day.checklist.map((c) => `<li>${c}</li>`).join("")}</ul>
-    ${day.plan ? `<div class="planline">⏱ ${day.plan}</div>` : ""}
+    ${day.plan ? `<div class="planline">${clockIcon()} ${day.plan}</div>` : ""}
   </div>
   ${kanjiBox(day)}
   <div class="vbox">${sechead(2, "মূল শব্দভান্ডার", `${bnNum(day.vocab.length)}টি শব্দ`)}${vocabTable(day.vocab)}</div>
   <div class="gbox">${sechead(3, "ব্যাকরণ গভীরে", `${bnNum(day.grammar.length)}টি প্যাটার্ন`)}${day.grammar.map(grammarBlock).join("")}</div>
+  ${day.pairs ? pairsTable(day.pairs) : ""}
   ${day.trap?.figure && figures[day.trap.figure] ? `<div class="fig">${figures[day.trap.figure]()}<div class="figcap">${day.trap.figcap || ""}</div></div>` : ""}
   ${trapBox(day.trap)}
-  ${day.passage ? `<div class="pbox">${sechead(4, "পাঠ-বোঝা (読解)", `প্যাসেজ + ${bnNum(day.passage.qs.length)}টি প্রশ্ন`)}${passageBlock(day.passage)}</div>` : ""}
-  ${quizSection(day, (day.passage?.qs?.length || 0) + 1)}
+  ${day.readings ? readingBoxes(day, 1, readSec) : ""}
+  ${day.cloze ? clozeBoxes(day, readingCount(day) + 1, clozeSec) : ""}
+  ${day.order ? orderBox(day, readingCount(day) + clozeCount(day) + 1, orderSec) : ""}
+  ${quizSection(day, readingCount(day) + clozeCount(day) + orderCount(day) + 1, sec)}
   ${day.tip ? `<div class="tip"><span class="lab">শিক্ষকের টিপ:</span>${day.tip}</div>` : ""}
   <div class="daynav">পরবর্তী দিন · ${syllabus.find((s) => s.d === day.no + 1)?.bn || ""}</div>
 </section>`;
@@ -289,8 +363,7 @@ function reviewStats(day, all) {
   return { range, kanji, grammar, minutes, questions };
 }
 
-const fillCounts = (s, st) =>
-  String(s)
+const fillCounts = (s, st) =>  String(s)
     .replace(/\{k\}/g, bnNum(st.kanji.length))
     .replace(/\{g\}/g, bnNum(st.grammar.length))
     .replace(/\{q\}/g, bnNum(st.questions))
@@ -339,6 +412,8 @@ function reviewPage(day, all) {
   <div class="qinstr">ঘড়ি ধরে বসুন। উত্তরপত্রে উত্তর লিখুন, তারপর বইয়ের শেষে মিলিয়ে নিন।</div>
   ${sections}
   ${day.passage ? passageBlock(day.passage, qn + 1) : ""}
+  ${day.cloze ? clozeBoxes(day, qn + (day.passage?.qs?.length || 0) + 1, 5) : ""}
+  ${day.order ? orderBox(day, qn + (day.passage?.qs?.length || 0) + clozeCount(day) + 1, day.cloze ? 6 : 5) : ""}
 </section>`;
 }
 
@@ -377,8 +452,12 @@ function specialPage(day) {
       return block;
     })
     .join("");
-  const passageHtml = day.passage ? passageBlock(day.passage, qn + 1) : "";
-  if (day.passage?.qs) qn += day.passage.qs.length;
+  const passageHtml = day.readings ? readingBoxes(day, qn + 1) : "";
+  qn += readingCount(day);
+  const clozeHtml = day.cloze ? clozeBoxes(day, qn + 1) : "";
+  qn += clozeCount(day);
+  const orderHtml = day.order ? orderBox(day, qn + 1, "মিনি মক · 文の組み立て（★）") : "";
+  qn += orderCount(day);
   const quizHtml = day.quiz?.length
     ? `<div class="quiz" style="margin-top:4mm">${
         day.quizHead
@@ -400,6 +479,8 @@ function specialPage(day) {
   ${body}
   ${mockHtml}
   ${passageHtml}
+  ${clozeHtml}
+  ${orderHtml}
   ${quizHtml}
 </section>`;
 }
@@ -483,9 +564,23 @@ function answerKey(days) {
           n += s.items.length;
         });
       }
-      if (d.passage?.qs?.length) {
-        chunks.push(`<div class="ans-sub">পাঠ-বোঝা (読解)</div>` + d.passage.qs.map((q, i) => line(bnNum(n + i + 1), q)).join(""));
-        n += d.passage.qs.length;
+      if (d.readings?.length) {
+        d.readings.forEach((p) => {
+          if (!p.qs?.length) return;
+          chunks.push(`<div class="ans-sub">পাঠ-বোঝা (読解) · ${esc(p.title || "")}</div>` + p.qs.map((q, i) => line(bnNum(n + i + 1), q)).join(""));
+          n += p.qs.length;
+        });
+      }
+      if (d.cloze?.length) {
+        d.cloze.forEach((p) => {
+          if (!p.qs?.length) return;
+          chunks.push(`<div class="ans-sub">文章の文法 (cloze) · ${esc(p.title || "")}</div>` + p.qs.map((q, i) => line(bnNum(n + i + 1), q)).join(""));
+          n += p.qs.length;
+        });
+      }
+      if (d.order?.length) {
+        chunks.push(`<div class="ans-sub">বাক্য সাজানো (★ · 文の組み立て)</div>` + d.order.map((q, i) => line(bnNum(n + i + 1), q)).join(""));
+        n += d.order.length;
       }
       if (d.quiz?.length) {
         const sub = d.special ? "" : `<div class="ans-sub">দিনের মিনি-কুইজ</div>`;
@@ -620,7 +715,11 @@ function scriptsPage(days) {
   return `<section class="daystart" id="scripts">
   <div class="dayopen" style="background:#f4f6fb"><table><tr><td class="dayno" style="font-size:19pt;width:20mm">শ্রবণ</td><td><div class="daytheme" data-h="পরিশিষ্ট · শ্রবণ স্ক্রিপ্ট">শ্রবণ পরীক্ষার স্ক্রিপ্ট</div><div class="daytheme-jp">聴解スクリプト</div></td></tr></table></div>
   <p class="small muted">এই অংশটি পরীক্ষার সময় পড়বেন না। অনুশীলনের সময় কেউ জোরে পড়ে শোনালে, অথবা ফোনের টেক্সট-টু-স্পিচ দিয়ে শুনে প্রশ্নগুলোর উত্তর দিন।</p>
-  ${mock.scripts.map((s) => `<div class="passage"><div class="ptitle">${s.title}</div><div class="jp">${String(s.jp).split(/\n+/).map((l) => jp(l)).join("<br>")}</div><div class="src">${s.note || ""}</div></div>`).join("")}
+  ${mock.scripts.map((s) => `<div class="passage"><div class="ptitle">${s.title}</div><div class="jp">${
+    s.lines
+      ? s.lines.map(([sp, t]) => `<div class="scr-line"><span class="scr-sp">${esc(sp)}</span>${jp(t)}</div>`).join("")
+      : String(s.jp).split(/\n+/).map((l) => jp(l)).join("<br>")
+  }</div><div class="src">${s.note || ""}</div></div>`).join("")}
   </section>`;
 }
 
@@ -694,7 +793,7 @@ ${dayPage(d1, {})}
   const report1 = path.join(OUT, 'report1.json');
   const runBuild = (pdf, report) => {
     try {
-      execFileSync(path.join(ROOT, '.venv/bin/python'), [path.join(ROOT, 'tools/pdf_build.py'), htmlPath, pdf, '--json', report, ...(bleed ? ['--bleed', String(bleed)] : [])], { stdio: 'inherit', maxBuffer: 1 << 28 });
+      execFileSync(path.join(ROOT, '.venv/bin/python'), [path.join(ROOT, 'tools/pdf_build.py'), htmlPath, pdf, '--json', report, '--actual-text', ...(bleed ? ['--bleed', String(bleed)] : [])], { stdio: 'inherit', maxBuffer: 1 << 28 });
     } catch (e) {
       console.error('PDF build failed', e.message);
       process.exit(1);

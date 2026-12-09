@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { syllabus } from '../book/data/syllabus.js';
+import { enrichDays } from '../book/lib/enrich.mjs';
 
 const ROOT = path.resolve('.');
 const DATA = path.join(ROOT, 'book/data');
@@ -44,9 +45,10 @@ function walkStrings(v, where) {
 }
 
 const files = fs.readdirSync(DATA).filter((f) => /^d\d+\.js$/.test(f)).sort();
-const days = [];
-for (const f of files) days.push((await import(path.join(DATA, f))).default);
-days.sort((a, b) => a.no - b.no);
+const raw = [];
+for (const f of files) raw.push((await import(path.join(DATA, f))).default);
+raw.sort((a, b) => a.no - b.no);
+const days = enrichDays(raw);
 
 // Simplified-Chinese characters that never belong in Japanese or Bangla text
 const CN_LEAK = /[这那个们吗说汉语时们]/;
@@ -59,7 +61,45 @@ if (missingDays.length) warn.push(`days not written yet: ${missingDays.join(", "
 const allKanji = [];
 const allWords = [];
 const allGram = [];
+// Totals cover every day, including the review/special days the checks below skip.
+for (const d of days) {
+  for (const k of d.kanji || []) allKanji.push(k.k);
+  for (const w of d.vocab || []) allWords.push(w);
+  for (const g of d.grammar || []) allGram.push({ id: g.id, p: g.p });
+}
 let quizCount = 0;
+let readingQ = 0;
+let clozeQ = 0;
+let orderQ = 0;
+
+function checkExpansion(d) {
+  const qOk = (q, where) => {
+    if (!q.s || !q.o || q.o.length !== 4) errors.push(`${where}: needs 4 options`);
+    if (typeof q.a !== "number" || q.a < 0 || q.a > 3) errors.push(`${where}: bad answer index`);
+    if (!q.e || q.e.length < 8) errors.push(`${where}: missing Bangla explanation`);
+    for (const o of q.o || []) checkFurigana(o, where);
+    checkFurigana(q.s, where);
+  };
+  for (const p of d.readings || []) {
+    if (!p.title || !p.jp) errors.push(`day ${d.no}: reading passage missing title/body`);
+    checkFurigana(String(p.jp).replace(/\n/g, " "), `day ${d.no} passage ${p.title || ""}`);
+    if (!p.qs?.length) errors.push(`day ${d.no}: reading passage has no questions`);
+    p.qs?.forEach((q, i) => qOk(q, `day ${d.no} reading q${i + 1}`));
+    readingQ += p.qs?.length || 0;
+  }
+  for (const p of d.cloze || []) {
+    if (!p.title || !p.jp) errors.push(`day ${d.no}: cloze passage missing title/body`);
+    checkFurigana(String(p.jp).replace(/\n/g, " "), `day ${d.no} cloze ${p.title || ""}`);
+    if (!p.qs?.length) errors.push(`day ${d.no}: cloze passage has no questions`);
+    p.qs?.forEach((q, i) => qOk(q, `day ${d.no} cloze q${i + 1}`));
+    clozeQ += p.qs?.length || 0;
+  }
+  for (const [i, q] of (d.order || []).entries()) {
+    qOk(q, `day ${d.no} order q${i + 1}`);
+    if (!q.star) errors.push(`day ${d.no} order q${i + 1}: not a ★ ordering item`);
+    orderQ++;
+  }
+}
 
 for (const d of days) {
   const sy = syllabus.find((s) => s.d === d.no);
@@ -86,21 +126,19 @@ for (const d of days) {
     for (const [w, r, bn] of k.words || []) {
       if (!w || !r || !bn) errors.push(`day ${d.no}: kanji ${k.k} word incomplete`);
     }
-    allKanji.push(k.k);
   }
 
   // vocab
   const vs = d.vocab || [];
-  if (vs.length < 15 || vs.length > 20) errors.push(`day ${d.no}: ${vs.length} vocab (need 15-20)`);
+  if (vs.length < 15 || vs.length > 26) errors.push(`day ${d.no}: ${vs.length} vocab (need 15-26)`);
   for (const [w, r, bn, pos] of vs) {
     if (!w || !r || !bn || !pos) errors.push(`day ${d.no}: vocab row incomplete: ${w}`);
     if (KANJI_RE.test(w) && !READING_RE.test(r)) errors.push(`day ${d.no}: vocab reading not kana: ${w} ${r}`);
-    allWords.push(w);
   }
 
   // grammar
   const gs = d.grammar || [];
-  if (gs.length < 2 || gs.length > 3) errors.push(`day ${d.no}: ${gs.length} grammar (need 2-3)`);
+  if (gs.length < 2 || gs.length > 4) errors.push(`day ${d.no}: ${gs.length} grammar (need 2-4)`);
   for (const g of gs) {
     if (!g.id || !g.p || !g.st || !g.bn) errors.push(`day ${d.no}: grammar ${g.id || "?"} missing fields`);
     if (!g.ex || g.ex.length !== 3) errors.push(`day ${d.no}: grammar ${g.p} needs exactly 3 examples`);
@@ -110,7 +148,6 @@ for (const d of days) {
       checkFurigana(a, `day ${d.no} grammar ${g.p}`);
       if (!b || !/[\u0980-\u09FF]/.test(b)) errors.push(`day ${d.no}: grammar ${g.p} example lacks Bangla translation: ${a}`);
     }
-    allGram.push({ id: g.id, p: g.p, day: d.no });
   }
 
   // trap box
@@ -131,6 +168,16 @@ for (const d of days) {
     // quiz stems and options intentionally carry no ruby: the options are the answer
     quizCount++;
   });
+
+  checkExpansion(d);
+}
+
+// Reading passages, 文章の文法 cloze and ★ ordering also run on review/special
+// days, which the main pass skips, so they are checked and counted here.
+for (const d of days) {
+  const sy = syllabus.find((s) => s.d === d.no);
+  if (sy && !sy.review && !d.special) continue;
+  checkExpansion(d);
 }
 
 // duplicates
@@ -176,6 +223,9 @@ stats.kanji = allKanji.length;
 stats.vocab = allWords.length;
 stats.grammar = allGram.length;
 stats.quiz = quizCount;
+stats.reading_q = readingQ;
+stats.cloze_q = clozeQ;
+stats.order_q = orderQ;
 stats.days = days.length;
 
 console.log(JSON.stringify({ stats, errors: errors.length, warnings: warn.length }, null, 0));

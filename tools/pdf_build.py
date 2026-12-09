@@ -7,6 +7,7 @@ overflow the printable area (a proxy for clipped content).
 import json
 import os
 import sys
+import zlib
 
 import argparse
 
@@ -120,7 +121,7 @@ def to_cmyk(pdf_path):
                     continue
                 rgb = Image.frombytes("RGB", (width, height), raw)
                 image.write(
-                    rgb.convert("CMYK").tobytes(),
+                    zlib.compress(rgb.convert("CMYK").tobytes(), 9),
                     filter=pikepdf.Name("/FlateDecode"),
                 )
                 image.ColorSpace = pikepdf.Name("/DeviceCMYK")
