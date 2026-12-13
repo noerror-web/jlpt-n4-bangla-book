@@ -195,6 +195,50 @@ export function kataToHira(s = "") {
   return s.replace(/[\u30A1-\u30F6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 }
 
+// Vocabulary is stored in dictionary form; the book prints verbs in ます form.
+const MASU_GODAN = { う: "います", く: "きます", ぐ: "ぎます", す: "します", つ: "ちます", ぬ: "にます", ぶ: "びます", む: "みます", る: "ります" };
+const I_ROW = "いきしちにひみりぎじびぴ";
+const E_ROW = "えけせてねへめれげぜでべぺ";
+// Honorific verbs that do not follow the regular る rule.
+const SPECIAL_MASU = {
+  くださる: "くださいます",
+  くださいます: "くださいます",
+  なさる: "なさいます",
+  いらっしゃる: "いらっしゃいます",
+  おっしゃる: "おっしゃいます",
+  ござる: "ございます",
+};
+// Godan verbs that end in いる/える and so look ichidan.
+const GODAN_RU = new Set(
+  "帰る 入る 走る 切る 知る 要る 減る 滑る 蹴る 参る 限る 握る 焦る 散る 混じる 交じる 湿る 照る 練る 捻る 喋る 陥る 遮る 甦る 覆る 作る 混じる 蔑る 陥る 捩る".split(" ")
+);
+
+/** Dictionary form (word, kana reading) → ます form. Non-verbs and odd endings pass through. */
+export function masu(word, reading) {
+  const w = String(word ?? "");
+  const r = kataToHira(String(reading ?? ""));
+  if (!/^[\u3040-\u309F]+$/.test(r)) return [w, String(reading ?? "")];
+  if (w.endsWith("する")) return [w.slice(0, -2) + "します", r.slice(0, -2) + "します"];
+  if (SPECIAL_MASU[w]) return [SPECIAL_MASU[w], SPECIAL_MASU[r] || r];
+  if (w.endsWith("来る")) return [w.slice(0, -1) + "ます", (r.endsWith("くる") ? r.slice(0, -2) + "きます" : r.slice(0, -1) + "ます")];
+  if (w.endsWith("くる")) return [w.slice(0, -2) + "きます", r.slice(0, -2) + "きます"];
+  const last = r.slice(-1);
+  const prev = r.slice(-2, -1);
+  if (last === "る" && (I_ROW.includes(prev) || E_ROW.includes(prev))) {
+    if (GODAN_RU.has(w)) return [w.slice(0, -1) + "ります", r.slice(0, -1) + "ります"];
+    return [w.slice(0, -1) + "ます", r.slice(0, -1) + "ます"];
+  }
+  if (MASU_GODAN[last]) return [w.slice(0, -1) + MASU_GODAN[last], r.slice(0, -1) + MASU_GODAN[last]];
+  return [w, String(reading ?? "")];
+}
+
+/** A vocab row [word, reading, bangla, pos] with verbs printed in ます form. */
+export const masuRow = ([w, r, bn, pos]) => {
+  if (pos !== "v") return [w, r, bn, pos];
+  const [mw, mr] = masu(w, r);
+  return [mw, mr, bn, pos];
+};
+
 /** Quiz stem: a word quoted for its reading is shown without furigana. */
 export function stemHtml(text = "", known = currentKnown) {
   const m = /「([^」]+)」の(?:正しい)?読/.exec(String(text));
@@ -220,6 +264,7 @@ export function quizBlock(items, startNo = 1) {
 export function vocabTable(rows) {
   const POS = { n: "বিশেষ্য", v: "ক্রিয়া", i: "বিশেষণ (i)", na: "বিশেষণ (na)", adv: "ক্রিয়াবিশেষণ", exp: "ভাবপ্রকাশ", c: "সংযোজক" };
   const body = rows
+    .map(masuRow)
     .map(
       ([w, r, bn, pos]) =>
         `<tr><td class="word">${w}</td><td><span class="read">${r}</span><span class="pos">${POS[pos] || pos || ""}</span></td><td>${bn}</td></tr>`

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { syllabus } from './data/syllabus.js';
-import { esc, jp, rubyHtml, bnNum, quizBlock, vocabTable, sechead, kataToHira, setKnown, stemHtml } from './lib/html.mjs';
+import { esc, jp, rubyHtml, bnNum, quizBlock, vocabTable, masuRow, sechead, kataToHira, setKnown, stemHtml } from './lib/html.mjs';
 import { knownKanji } from './data/n4kanji.js';
 import { front } from './data/front.js';
 import { figures } from './lib/figures.mjs';
@@ -381,6 +381,7 @@ function reviewPage(day, all) {
     .map(([p, u]) => `<tr><td class="jp-s" style="width:30%;font-weight:600;color:#22346b">${esc(p)}</td><td class="jp-s" style="font-size:8pt">${jp(u)}</td></tr>`)
     .join("");
   const vocabRows = day.recap.vocab
+    .map(masuRow)
     .map(([w, r, bn]) => `<tr><td class="jp-s" style="width:22%">${w}</td><td style="width:26%;color:#8a6b3f;font-size:7.8pt">${r}</td><td>${bn}</td></tr>`)
     .join("");
   let qn = 0;
@@ -625,7 +626,7 @@ function indexPages(days, anchors) {
     .map((k) => `<tr><td class="ip">${anchors["day-" + k.d] ? bnNum(anchors["day-" + k.d]) : "—"}</td><td class="ik">${k.k}</td><td class="it">${esc(k.on)} · ${k.bn}</td><td class="id">দিন ${bnNum(k.d)}</td></tr>`)
     .join("");
   // vocabulary index: gojuon order by the word's kana reading
-  const vocab = days.flatMap((d) => (d.vocab || []).map((v) => ({ w: v[0], r: v[1], bn: v[2], pos: v[3], d: d.no })));
+  const vocab = days.flatMap((d) => (d.vocab || []).map((v) => ({ w: masuRow(v)[0], r: masuRow(v)[1], bn: v[2], pos: v[3], d: d.no })));
   const vSorted = vocab
     .map((v) => ({ ...v, key: kataToHira(v.r) }))
     .sort((a, b) => a.key.localeCompare(b.key, "ja"));
